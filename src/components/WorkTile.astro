@@ -19,8 +19,8 @@ interface Props {
   total: number;
   /** Feature tile gets the larger type and shows stack + an explicit CTA. */
   feature?: boolean;
-  /** Grid area name, set by the parent. */
-  area: string;
+  /** True when the caller supplies artwork; otherwise the tile draws a placeholder. */
+  hasMedia?: boolean;
   /** Media sits beside the text instead of above it (used by LRN). */
   side?: boolean;
 }
@@ -36,8 +36,8 @@ const {
   index,
   total,
   feature = false,
-  area,
   side = false,
+  hasMedia = false,
 } = Astro.props;
 
 const t = tx(slug);
@@ -53,13 +53,18 @@ const meta = isPersonal
 
 <article
   class:list={["tile", { "tile--feature": feature, "tile--side": side }]}
-  style={`grid-area:${area}`}
   data-reveal
 >
   <div class="tile__media" transition:name={t.media}>
-    <slot name="media">
-      <span class="tile__placeholder" aria-hidden="true"></span>
-    </slot>
+    {
+      hasMedia ? (
+        <slot name="media" />
+      ) : (
+        <span class="tile__placeholder" aria-hidden="true">
+          <span class="tile__ghost">{code}</span>
+        </span>
+      )
+    }
   </div>
 
   <div class="tile__body">
@@ -148,6 +153,21 @@ const meta = isPersonal
     );
     background-size: 6px 6px;
     opacity: 0.85;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Until a project has real artwork, its code sits in the space as a
+     watermark. A large empty panel reads as unfinished; this reads as a
+     deliberate blank. */
+  .tile__ghost {
+    font-size: clamp(3rem, 12vw, 8rem);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-display);
+    color: var(--color-ink);
+    opacity: 0.16;
+    line-height: 1;
+    user-select: none;
   }
 
   /* ---- Text half ---- */

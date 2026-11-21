@@ -4,20 +4,45 @@ import WorkTile from "./WorkTile.astro";
 import DocGraph from "./media/DocGraph.astro";
 import GeoRoute from "./media/GeoRoute.astro";
 
+/**
+ * The Work section, split into two bands.
+ *
+ * Shipped work and personal projects previously sat in one grid with equal
+ * visual weight, so a production system answering a live phone line read the
+ * same as a weekend build. The bands make that hierarchy visible without a
+ * sentence of explanation: production work gets the larger tiles.
+ *
+ * Membership comes from each project's `category`, so adding a project is
+ * still a matter of adding one markdown file.
+ */
 const projects = (await getCollection("projects")).sort(
   (a, b) => a.data.order - b.data.order,
 );
 const total = projects.length;
 
-const byCode = Object.fromEntries(projects.map((p) => [p.data.code, p]));
-const vox = byCode.VOX;
-const doc = byCode.DOC;
-const mnt = byCode.MNT;
-const geo = byCode.GEO;
-const lrn = byCode.LRN;
+const production = projects.filter((p) => p.data.category === "production");
+const personal = projects.filter((p) => p.data.category === "personal");
 
-const indexOf = (code: string) =>
-  projects.findIndex((p) => p.data.code === code) + 1;
+// Numbering runs across both bands, so 01–05 stays continuous.
+const indexOf = (id: string) => projects.findIndex((p) => p.id === id) + 1;
+
+/** Which tiles have bespoke artwork. Anything absent gets the dotted field. */
+const MEDIA: Record<string, "doc" | "geo"> = { DOC: "doc", GEO: "geo" };
+
+const bands = [
+  {
+    key: "production",
+    label: "In production",
+    note: "Shipped and running",
+    items: production,
+  },
+  {
+    key: "personal",
+    label: "Built to learn",
+    note: "Personal projects",
+    items: personal,
+  },
+] as const;
 ---
 
 <section class="work" id="work" aria-labelledby="work-h">
@@ -29,82 +54,51 @@ const indexOf = (code: string) =>
       <span class="section-head__code">{total} projects · hover a tile</span>
     </div>
 
-    <div class="bento" data-reveal-group>
-      <WorkTile
-        area="vox"
-        feature
-        code={vox.data.code}
-        client={vox.data.client}
-        name={vox.data.shortName ?? vox.data.name}
-        year={vox.data.year}
-        tagline={vox.data.tagline}
-        stack={vox.data.tags}
-        slug={vox.id}
-        index={indexOf("VOX")}
-        total={total}
-      />
+    {
+      bands.map((band) => (
+        <section class="band" aria-labelledby={`band-${band.key}`}>
+          <div class="band__head">
+            <h3 class="label band__label" id={`band-${band.key}`}>
+              {band.label}
+            </h3>
+            <span class="label band__note">
+              {band.note} · {band.items.length}
+            </span>
+          </div>
 
-      <WorkTile
-        area="doc"
-        code={doc.data.code}
-        client={doc.data.client}
-        name={doc.data.shortName ?? doc.data.name}
-        year={doc.data.year}
-        tagline={doc.data.tagline}
-        slug={doc.id}
-        index={indexOf("DOC")}
-        total={total}
-      >
-        <DocGraph slot="media" />
-      </WorkTile>
+          <div class:list={["bento", `bento--${band.key}`]} data-reveal-group>
+            {band.items.map((p, i) => (
+              <WorkTile
+                feature={band.key === "production" && i === 0}
+                code={p.data.code}
+                client={p.data.client}
+                name={p.data.shortName ?? p.data.name}
+                year={p.data.year}
+                tagline={p.data.tagline}
+                stack={p.data.tags}
+                slug={p.id}
+                index={indexOf(p.id)}
+                total={total}
+                hasMedia={Boolean(MEDIA[p.data.code])}
+              >
+                {MEDIA[p.data.code] === "doc" && <DocGraph slot="media" />}
+                {MEDIA[p.data.code] === "geo" && <GeoRoute slot="media" />}
+              </WorkTile>
+            ))}
 
-      <WorkTile
-        area="mnt"
-        code={mnt.data.code}
-        client={mnt.data.client}
-        name={mnt.data.shortName ?? mnt.data.name}
-        year={mnt.data.year}
-        tagline={mnt.data.tagline}
-        slug={mnt.id}
-        index={indexOf("MNT")}
-        total={total}
-      />
-
-      <WorkTile
-        area="geo"
-        code={geo.data.code}
-        client={geo.data.client}
-        name={geo.data.shortName ?? geo.data.name}
-        year={geo.data.year}
-        tagline={geo.data.tagline}
-        slug={geo.id}
-        index={indexOf("GEO")}
-        total={total}
-      >
-        <GeoRoute slot="media" />
-      </WorkTile>
-
-      <WorkTile
-        area="lrn"
-        side
-        code={lrn.data.code}
-        client={lrn.data.client}
-        name={lrn.data.shortName ?? lrn.data.name}
-        year={lrn.data.year}
-        tagline={lrn.data.tagline}
-        slug={lrn.id}
-        index={indexOf("LRN")}
-        total={total}
-      />
-
-      <a class="lab-tile" href="/lab">
-        <span class="label lab-tile__kicker">More builds</span>
-        <span class="lab-tile__word">Lab</span>
-        <span class="label lab-tile__cta">
-          Smaller experiments <span aria-hidden="true">→</span>
-        </span>
-      </a>
-    </div>
+            {band.key === "personal" && (
+              <a class="lab-tile" href="/lab">
+                <span class="label lab-tile__kicker">More builds</span>
+                <span class="lab-tile__word">Lab</span>
+                <span class="label lab-tile__cta">
+                  Smaller experiments <span aria-hidden="true">→</span>
+                </span>
+              </a>
+            )}
+          </div>
+        </section>
+      ))
+    }
   </div>
 </section>
 
@@ -118,38 +112,73 @@ const indexOf = (code: string) =>
     display: block;
   }
 
+  /* ---- Band ---- */
+  .band {
+    margin-top: var(--space-6);
+  }
+
+  .band__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-2);
+    border-bottom: 1px solid var(--hairline);
+    flex-wrap: wrap;
+  }
+
+  .band__label {
+    color: var(--color-accent);
+  }
+
+  .band__note {
+    opacity: 0.55;
+  }
+
   /* ---- Bento ----
-     Desktop is a 4-column grid: VOX occupies a 2x2 block, DOC spans the two
-     right columns, MNT and GEO sit beneath it one column each, and the last
-     row pairs LRN with the Lab tile. */
+     Mobile stacks everything. On desktop each band gets its own template:
+     production leads with a 2x2 feature tile beside a full-height second
+     tile; personal is a three-up row with the Lab tile closing it. */
   .bento {
     display: grid;
     gap: var(--space-2);
-    margin-top: var(--space-4);
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "vox"
-      "doc"
-      "mnt"
-      "geo"
-      "lrn"
-      "lab";
   }
 
   @media (min-width: 769px) {
-    .bento {
+    .bento--production {
       grid-template-columns: repeat(4, 1fr);
       grid-auto-rows: minmax(0, auto);
-      grid-template-areas:
-        "vox vox doc doc"
-        "vox vox mnt geo"
-        "lrn lrn lab lab";
+    }
+
+    /* The feature tile takes three of four columns. Equal halves would say
+       the two projects rank equally, which is the thing the split exists to
+       correct. */
+    .bento--production > :global(.tile:first-child) {
+      grid-column: span 3;
+    }
+
+    .bento--production > :global(.tile:nth-child(2)) {
+      grid-column: span 1;
+    }
+
+    .bento--personal {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    /* Three projects across three columns, Lab closing the row. */
+    .bento--personal > :global(.tile) {
+      grid-column: span 1;
+    }
+
+    .lab-tile {
+      grid-column: span 1;
     }
   }
 
   /* ---- Lab tile ---- */
   .lab-tile {
-    grid-area: lab;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -174,7 +203,7 @@ const indexOf = (code: string) =>
 
   .lab-tile__word {
     margin-top: auto;
-    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-size: clamp(2rem, 4vw, 3.25rem);
     font-weight: var(--weight-bold);
     line-height: 0.9;
     letter-spacing: var(--tracking-display);

@@ -14,6 +14,13 @@ const projects = defineCollection({
     repo: z.url().optional(),
     live: z.url().optional(),
     summary: z.string(),
+    /**
+     * Which band the project sits in on the Work grid.
+     * "production" is work that shipped and is running for someone else;
+     * "personal" is built to learn. The distinction is the whole point of
+     * the split, so it lives in the content rather than in the component.
+     */
+    category: z.enum(["production", "personal"]),
     /** Optional shorter title for the Work tile, when the full name is long. */
     shortName: z.string().optional(),
     /** Short one-or-two-line outcome, used on the Work bento tiles. */

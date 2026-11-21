@@ -6,6 +6,7 @@ shortName: "Ride-Hailing & Parcel"
 year: "2025"
 tags: ["POSTGIS", "REDIS", "NODE.JS", "LEDGER", "CI/CD"]
 summary: "Backend services for an all-India ride-hailing and parcel platform — geospatial driver matching and a double-entry ledger for payouts."
+category: "production"
 tagline: "Geospatial driver matching and a double-entry ledger behind every trip."
 stack:
   - "Node.js / Express"
