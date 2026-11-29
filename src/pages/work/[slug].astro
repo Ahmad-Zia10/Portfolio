@@ -102,7 +102,7 @@ const t = tx(entry.id);
           <ul class="proj__metrics">
             {d.metrics.map((m) => (
               <li class="proj__metric">
-                <span class="proj__metricValue">{m.value}</span>
+                <span class="proj__metricValue" data-countup={m.value}>{m.value}</span>
                 <span class="label proj__metricLabel">{m.label}</span>
               </li>
             ))}

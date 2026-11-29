@@ -1,12 +1,22 @@
 ---
 import { site } from "../site";
+
+// Rendered at build time so the status line is never blank; the client script
+// then keeps it honest against the reader's own clock.
+const nowThere = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: site.timeZone,
+}).format(new Date());
 ---
 
 <section class="hero" aria-labelledby="hero-h">
   <div class="hero__inner">
     <div class="hero__copy">
       <p class="label hero__kicker">
-        {site.role} · {site.location}
+        <span class="hero__status" aria-hidden="true"></span>
+        <span>{site.role} · {site.location} ·</span>
+        <time class="hero__clock" data-clock={site.timeZone}>{nowThere}</time>
       </p>
       <h1 class="display hero__title" id="hero-h">
         Hey<span class="hero__punct">!</span>
@@ -104,6 +114,37 @@ import { site } from "../site";
 
   .hero__kicker {
     opacity: 0.8;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    flex-wrap: wrap;
+  }
+
+  /* Availability dot. Breathes slowly rather than blinking — the page should
+     feel alive, not demand attention. */
+  .hero__status {
+    width: 0.5em;
+    height: 0.5em;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-accent);
+    animation: status-breathe 2.6s ease-in-out infinite;
+  }
+
+  @keyframes status-breathe {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  .hero__clock {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__status {
+      animation: none;
+    }
   }
 
   .hero__title {

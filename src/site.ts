@@ -4,6 +4,8 @@ export const site = {
   role: "AI Engineer",
   tagline: "I build AI agents that actually do the thing.",
   location: "New Delhi, India",
+  /** IANA zone for the hero status clock. */
+  timeZone: "Asia/Kolkata",
   email: "mail.ahmadzia07@gmail.com",
   phone: "+91-9452709547",
   /**

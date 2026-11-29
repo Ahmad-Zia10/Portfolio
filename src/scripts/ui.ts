@@ -11,6 +11,94 @@
 export function initUI() {
   setupNav();
   setupPortrait();
+  setupCountUps();
+  setupClock();
+}
+
+/**
+ * Case-study metrics count up when they scroll into view.
+ *
+ * Values are prose as often as numbers — "~88%", "500+", "<1s", but also
+ * "All-India" and "Eliminated" — so each is split into prefix, number and
+ * suffix, and anything without a number is left exactly as written. The
+ * element keeps its final text in the HTML, so no-JS and reduced-motion
+ * readers see the real figure and nothing animates.
+ */
+function setupCountUps() {
+  const els = [...document.querySelectorAll<HTMLElement>("[data-countup]")];
+  if (!els.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target as HTMLElement;
+        io.unobserve(el);
+        if (!claim(el, "Count")) return;
+        animateValue(el, el.dataset.countup ?? el.textContent ?? "");
+      });
+    },
+    { threshold: 0.6 },
+  );
+
+  els.forEach((el) => io.observe(el));
+}
+
+function animateValue(el: HTMLElement, raw: string) {
+  // Anchor on the LAST number in the string. A value like "p95 <200ms" leads
+  // with a number that is part of the label, and counting that one up instead
+  // of the measurement reads as a glitch.
+  const match = raw.match(/^(.*?)([\d.]+)(\D*)$/);
+  if (!match) return; // "All-India", "Eliminated" — nothing to count.
+
+  const [, prefix, digits, suffix] = match;
+  const target = Number(digits);
+  if (!Number.isFinite(target)) return;
+
+  // Match the written precision so "<1s" does not animate to "1.00s".
+  const dp = digits.includes(".") ? digits.split(".")[1].length : 0;
+  const dur = 700;
+  const t0 = performance.now();
+
+  const step = (now: number) => {
+    const p = Math.min((now - t0) / dur, 1);
+    // easeOutCubic: fast first, settles gently on the real number.
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = prefix + (target * eased).toFixed(dp) + suffix;
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = raw; // land on the exact string, not a rounding of it
+  };
+
+  requestAnimationFrame(step);
+}
+
+/**
+ * Local time in the status line, ticking once a minute.
+ *
+ * The markup ships a server-rendered time so the line is never blank; this
+ * replaces it with the reader's view of the owner's clock and keeps it true.
+ */
+function setupClock() {
+  const el = document.querySelector<HTMLElement>("[data-clock]");
+  if (!el || !claim(el, "Clock")) return;
+
+  const zone = el.dataset.clock || "Asia/Kolkata";
+
+  const tick = () => {
+    try {
+      el.textContent = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: zone,
+      }).format(new Date());
+    } catch {
+      /* unknown zone: leave the server-rendered value in place */
+    }
+  };
+
+  tick();
+  window.setInterval(tick, 30_000);
 }
 
 /**
